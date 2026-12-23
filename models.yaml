@@ -1,0 +1,103 @@
+# ==============================================================================
+# SINGLE SOURCE OF TRUTH FOR ALL MODELS, TIERS, EFFORTS & ROUTING
+# To upgrade a model (e.g., gpt-6.2-sol -> gpt-6.3-sol):
+#   1. Edit `upstream_model` (and `display_model`) below.
+#   2. Run `./scripts/sync.sh` (or `./scripts/sync.sh --restart-local` if editing `local`).
+# ==============================================================================
+
+cloud_tiers:
+  frontier:
+    label: "Frontier"
+    upstream_model: "gpt-6.3-astra"
+    display_model: "GPT-6.3 Astra"
+    default_effort: "high"
+    picker_efforts: ["medium", "high", "xhigh", "max"]
+    pinned_efforts: ["medium", "high", "xhigh"]
+    clamp_efforts: {}
+    max_input_tokens: 272000
+    max_output_tokens: 32768
+    vision: true
+    effort_scaling: "`medium` is the everyday SWE sweet spot; `xhigh`/`max` generate long reasoning traces and should be reserved for genuinely hard problems."
+    role: "Hardest reasoning, multi-file repo SWE, deep scientific/technical research, 3D/ML engineering, architecture, audio/video QA."
+    tradeoffs: "Highest cost tier; always pair with runnable tests. Faithfulness/abstention drops at `max`/`persistent`. Avoid pushing prompts past 272k input tokens (long-context surcharge)."
+
+  workhorse:
+    label: "Workhorse"
+    upstream_model: "gpt-6.2-sol"
+    display_model: "GPT-6.2 Sol"
+    default_effort: "medium"
+    picker_efforts: ["medium", "high", "xhigh", "max"]
+    pinned_efforts: ["medium", "high"]
+    clamp_efforts: {}
+    max_input_tokens: 272000
+    max_output_tokens: 32768
+    vision: true
+    effort_scaling: "`medium`/`high` stays fast and efficient; `xhigh`/`max` approaches **Frontier** quality on well-scoped agent loops."
+    role: "Everyday coding, debugging, multi-step tool use, PR/diff reviews, and complex tasks with clear specs and test suites."
+    tradeoffs: "Best intelligence-to-efficiency ratio for heavy agent loops; strong prompt-caching savings; same >272k long-context cliff."
+
+  balanced:
+    label: "Balanced"
+    upstream_model: "gpt-6.1-terra"
+    display_model: "GPT-6.1 Terra"
+    default_effort: "medium"
+    picker_efforts: ["low", "medium", "high", "xhigh"]
+    pinned_efforts: ["medium", "xhigh"]
+    clamp_efforts:
+      max: "xhigh" # Skip max on Balanced — escalate to Workhorse instead
+    max_input_tokens: 272000
+    max_output_tokens: 32768
+    vision: true
+    effort_scaling: "`low`/`medium` keeps latency snappy; `xhigh` boosts structured and coding accuracy. Skip `max` (slow and verbose—escalate to **Workhorse** instead)."
+    role: "Browser/computer use, visual/screenshot inspection, writing, document processing, and balanced production runs."
+    tradeoffs: "Strong middle ground when **High-Volume** isn't capable enough, without stepping up to **Workhorse** overhead."
+
+  high-volume:
+    label: "High-Volume"
+    upstream_model: "gpt-6-luna"
+    display_model: "GPT-6 Luna"
+    default_effort: "low"
+    picker_efforts: ["low", "medium", "high", "max"]
+    pinned_efforts: ["low", "max"]
+    clamp_efforts: {}
+    max_input_tokens: 272000
+    max_output_tokens: 16384
+    vision: true
+    effort_scaling: "`low` is ultra-fast; `max` punches well above its weight on narrow, well-defined tasks."
+    role: "Quick Q&A, extraction, classification, routing, parallel repo/diff summarization, and budget batch jobs."
+    tradeoffs: "Lowest-cost cloud tier; weaker on subtle edge cases, computer use, and deep synthesis."
+
+local_tier:
+  alias: "local"
+  label: "Local"
+  display_model: "Muse Glimmer 1.5 30B Uncensored"
+  hf_repo: "mradermacher/Muse-Glimmer-1.5-30B-Uncensored-i1-GGUF:IQ4_XS"
+  locked_reasoning_effort: "xhigh"
+  context_size: 32768
+  max_input_tokens: 28672
+  max_output_tokens: 4096
+  kv_cache_type: "q8_0"
+  vision: false
+  extra_llama_args: "--fit on --jinja -fa on --temp 1.0 --top-p 0.95 --top-k 64"
+  effort_scaling: "Always locked to `xhigh` at the gateway; zero API spend, bounded only by local wall-clock time and single-GPU concurrency."
+  role: "Repo scouting/mapping, private/offline data, grounded PDFs & static screenshots, mechanical chores (logs, regex, JSON), rate-limit overflow, and policy-refusal fallback."
+  tradeoffs: "Strong grounded extraction—**NEVER use for ungrounded factual recall** (weak world memory). Inject all files/docs inline, run sequentially, keep prompts within 32K context, and cap test-fix loops at 2–3 retries."
+
+routing:
+  default_cli_model: "frontier-high"
+  max_fallbacks: 5
+  # Rate-limit / quota step-down chains (policy refusals ALWAYS go directly to `local`)
+  rate_limit_fallbacks:
+    frontier-xhigh: ["frontier-high", "workhorse-high", "high-volume-max", "local"]
+    frontier-high: ["frontier-medium", "workhorse-high", "high-volume-max", "local"]
+    frontier: ["workhorse-high", "high-volume-max", "local"]
+    frontier-medium: ["workhorse-high", "high-volume-max", "local"]
+    workhorse: ["high-volume-max", "local"]
+    workhorse-high: ["high-volume-max", "local"]
+    workhorse-medium: ["high-volume-max", "local"]
+    balanced: ["workhorse-medium", "high-volume-max", "local"]
+    balanced-medium: ["workhorse-medium", "high-volume-max", "local"]
+    balanced-xhigh: ["workhorse-high", "high-volume-max", "local"]
+    high-volume: ["local"]
+    high-volume-low: ["local"]
+    high-volume-max: ["local"]
