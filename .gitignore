@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Additional repo specific
+generated/
+*.pyc
+.DS_Store
