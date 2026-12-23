@@ -48,6 +48,8 @@ GitHub Copilot CLI (/v1/responses)         ──┼──► Tailscale HTTPS (:
 
 ## Reproducing on a Fresh Linux Machine
 
+> **Full walkthrough:** See [`docs/SETUP.md`](docs/SETUP.md) for step-by-step Linux prerequisites, CUDA/Tailscale setup, VS Code keyring wiring, end-to-end verification tests, VRAM tuning, and multi-machine reproduction. Use [`docs/TASK_SCOPE_TEMPLATE.md`](docs/TASK_SCOPE_TEMPLATE.md) to scope nontrivial coding tasks.
+
 1. Install prerequisites: CUDA + `llama-server`, `cliproxyapi`, Python 3.11+, Tailscale, VS Code, GitHub Copilot CLI.
 2. Clone and configure:
    ```bash
